@@ -1,8 +1,6 @@
-version: '3.8'
-
 services:
   db:
-    image: postgres:latest
+    image: postgres:18
     container_name: postgres_db
     environment:
       POSTGRES_DB: mydatabase
@@ -11,13 +9,19 @@ services:
     ports:
       - "5432:5432"
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+      - postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d mydatabase"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
 
   app:
     build: .
     container_name: portfolio
     depends_on:
-      - db
+      db:
+        condition: service_healthy
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/mydatabase
       SPRING_DATASOURCE_USERNAME: postgres
@@ -34,7 +38,7 @@ services:
     ports:
       - "5172:5172"
     environment:
-      VITE_API_BASE_URL: http://65.2.81.186:8080/api
+      VITE_API_BASE_URL: http://localhost:8080/api
     depends_on:
       - app
 

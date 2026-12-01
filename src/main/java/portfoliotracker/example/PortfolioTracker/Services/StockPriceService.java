@@ -28,6 +28,15 @@ public class StockPriceService {
 
             String price = globalQuoteNode.path("05. price").asText();
 
+            if (price.isBlank()) {
+                // Alpha Vantage returns no "Global Quote" when the API key is rate limited
+                // (free tier: 25 requests/day, 5/minute) or the symbol is unknown.
+                String reason = root.path("Information").asText(
+                        root.path("Note").asText(
+                                root.path("Error Message").asText("no quote returned")));
+                throw new IllegalStateException("No price for " + ticker + ": " + reason);
+            }
+
             return Double.parseDouble(price);
         } catch (Exception e) {
             throw new RuntimeException("Error fetching stock price for " + ticker, e);
